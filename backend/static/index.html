@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>DataForge AI — EDA</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="/static/styles.css">
+<link rel="stylesheet" href="/static/css/agent.css">
+<link rel="stylesheet" href="/static/css/roadmap.css">
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ============ TOP BAR ============ -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">df</div>
+      <span>DataForge</span><span class="brand-suffix">AI</span>
+    </div>
+
+    <div class="breadcrumb">
+      <span class="sep">/</span>
+      <a href="#" data-coming-soon="Список проектов и переключение между датасетами появится в следующих итерациях.">Датасеты</a>
+      <span class="sep">/</span>
+      <span class="current" id="bc-dataset-name">— нет датасета —</span>
+      <span class="version-pill" id="bc-version">v1</span>
+    </div>
+
+    <div class="topbar-spacer"></div>
+
+    <div class="topbar-actions">
+      <button class="btn btn-ghost btn-sm" data-coming-soon="Глобальный поиск по колонкам и объектам появится позже.">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 21l-4.3-4.3"/><circle cx="11" cy="11" r="7"/></svg>
+        Поиск
+        <span class="kbd">⌘K</span>
+      </button>
+      <button class="btn btn-sm" id="btn-history" title="Показать историю изменений датасета и откатиться к любой версии">История</button>
+      <button class="btn btn-sm" data-coming-soon="Сравнение двух версий датасета: дельта по всем метрикам и таблица изменений.">Сравнить</button>
+      <button class="btn btn-sm" id="rail-toggle" title="Переключить AI-панель">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>
+        AI-панель
+        <span class="kbd">⌘/</span>
+      </button>
+      <button class="btn btn-sm" id="btn-new-upload">Новая загрузка</button>
+      <button class="btn btn-primary btn-sm" id="btn-export">Экспорт</button>
+      <div class="avatar" title="ML-инженер">ML</div>
+    </div>
+  </header>
+
+  <!-- ============ SIDE NAV ============ -->
+  <nav class="nav">
+    <div class="nav-section">
+      <div class="nav-label">Рабочая область</div>
+      <a href="#" class="nav-item" data-coming-soon="Сводный обзорный экран будет агрегировать ключевые метрики всех загруженных проектов.">
+        <span class="nav-dot gray"></span>Обзор
+      </a>
+      <a href="#" class="nav-item active">
+        <span class="nav-dot"></span>EDA · диагностика
+        <span class="nav-code" id="nav-mode-badge">—</span>
+      </a>
+      <a href="#" class="nav-item" data-coming-soon="Дорожная карта — приоритизированный список действий из метрик с прогнозом эффекта на Готовность.">
+        <span class="nav-dot gray"></span>Дорожная карта
+        <span class="nav-code">—</span>
+      </a>
+      <a href="#" class="nav-item" data-coming-soon="Очередь объектов на ручную проверку: карточки с шорткатами 1/2/3/Enter, разбивка P_err.">
+        <span class="nav-dot gray"></span>Очередь объектов
+      </a>
+      <a href="#" class="nav-item" data-coming-soon="Версии датасета (copy-on-write parquet snapshots), diff между версиями.">
+        <span class="nav-dot gray"></span>Версии
+        <span class="nav-code">1</span>
+      </a>
+      <a href="#" class="nav-item" data-coming-soon="Аналитика разметчиков: надёжность (Beta-распределение), история подтверждений.">
+        <span class="nav-dot gray"></span>Разметчики
+      </a>
+      <a href="#" class="nav-item" data-coming-soon="Экспорт — настройка формата, фильтров и сплитов для скачивания.">
+        <span class="nav-dot gray"></span>Экспорт
+      </a>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">EDA · секции</div>
+      <a href="#u1" class="nav-item"><span class="nav-dot green"></span>Структура<span class="nav-code">U1</span></a>
+      <a href="#u2" class="nav-item"><span class="nav-dot amber"></span>Пропуски<span class="nav-code">U2</span></a>
+      <a href="#u3" class="nav-item"><span class="nav-dot green"></span>Профили<span class="nav-code">U3</span></a>
+      <a href="#u4" class="nav-item"><span class="nav-dot green"></span>Дубликаты<span class="nav-code">U4</span></a>
+      <a href="#u5" class="nav-item"><span class="nav-dot green"></span>Качество<span class="nav-code">U5</span></a>
+      <a href="#u6" class="nav-item"><span class="nav-dot green"></span>Корреляции<span class="nav-code">U6</span></a>
+      <a href="#u7" class="nav-item"><span class="nav-dot green"></span>Категориальные<span class="nav-code">U7</span></a>
+      <a href="#u8" class="nav-item"><span class="nav-dot green"></span>Выбросы<span class="nav-code">U8</span></a>
+      <a href="#b-shadow" class="nav-item"><span class="nav-dot amber"></span>Теневая модель<span class="nav-code">B+</span></a>
+      <a href="#a15" class="nav-item"><span class="nav-dot green"></span>Дисбаланс<span class="nav-code">A1.5</span></a>
+      <a href="#a16" class="nav-item"><span class="nav-dot green"></span>Mutual Info<span class="nav-code">A1.6</span></a>
+      <a href="#a17" class="nav-item"><span class="nav-dot green"></span>Аномалии<span class="nav-code">A1.7</span></a>
+      <a href="#a19" class="nav-item"><span class="nav-dot amber"></span>Готовность<span class="nav-code">A1.9</span></a>
+    </div>
+
+    <div class="nav-footer">
+      <span>сборка 0.1.0</span>
+      <span>● онлайн</span>
+    </div>
+  </nav>
+
+  <!-- ============ UPLOAD SCREEN (shown until dataset is loaded) ============ -->
+  <section class="upload-screen" id="upload-screen">
+    <div class="upload-card">
+      <h2>Загрузите датасет</h2>
+      <p class="sub">CSV до 200 000 строк. После загрузки система автоматически определит режим (A1 / A2 / B / C), label-колонку и предложит исключить колонки-идентификаторы.</p>
+
+      <label class="dropzone" id="dropzone">
+        <div class="icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+        </div>
+        <strong>Перетащите CSV или нажмите для выбора</strong>
+        <span class="hint">UTF-8 · разделитель автодетект · до ~200 МБ</span>
+        <input type="file" id="file-input" accept=".csv,text/csv">
+      </label>
+
+      <div class="upload-foot">
+        <span id="upload-status" class="sub">Готов к загрузке.</span>
+        <button class="btn btn-sm" style="margin-left: auto;" id="btn-demo">Использовать пример</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MAIN (rendered after upload) ============ -->
+  <main class="main hidden" id="main">
+    <div class="main-inner">
+
+      <!-- ============ HERO ============ -->
+      <section class="hero">
+        <div>
+          <div class="hero-meta" id="hero-meta">
+            <span class="badge" id="hero-mode">—</span>
+            <span class="badge" id="hero-task">классификация</span>
+            <span class="badge" id="hero-classes">— классов</span>
+            <span class="chip" id="hero-filechip">—</span>
+          </div>
+          <h1 class="hero-title" id="hero-title">—</h1>
+          <p class="hero-sub" id="hero-sub">Размеченный датасет без модели. Анализ через теневую модель (LogReg, 5-fold CV) — доступен по кнопке ниже.</p>
+
+          <div class="hero-stats">
+            <div class="stat">
+              <div class="stat-label" data-hint="hero-rows">Строки</div>
+              <div class="stat-value tabular" id="hero-rows">—</div>
+              <div class="stat-delta" id="hero-rows-delta">—</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label" data-hint="hero-cols">Колонки</div>
+              <div class="stat-value tabular" id="hero-cols">—</div>
+              <div class="stat-delta" id="hero-cols-delta">—</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label" data-hint="hero-classes">Классы</div>
+              <div class="stat-value tabular" id="hero-nclasses">—</div>
+              <div class="stat-delta" id="hero-classes-delta">—</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label" data-hint="hero-elapsed">Последний анализ</div>
+              <div class="stat-value tabular" id="hero-elapsed" style="font-size: 16px;">— </div>
+              <div class="stat-delta" id="hero-elapsed-delta">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Readiness widget -->
+        <aside class="readiness">
+          <div class="readiness-head">
+            <span class="readiness-label" data-hint="readiness">Готовность · A1.9</span>
+            <span class="badge" id="readiness-badge">—</span>
+          </div>
+          <div class="readiness-score">
+            <span class="num tabular" id="readiness-num">—</span>
+            <span class="denom">/ 100</span>
+          </div>
+          <div class="readiness-bars" id="readiness-bars">
+            <!-- filled by JS -->
+          </div>
+        </aside>
+      </section>
+
+      <!-- ============ AI Dataset Card placeholder ============ -->
+      <section class="section">
+        <div class="section-head">
+          <span class="section-id">AI · 1</span>
+          <h2 class="section-title">Карточка датасета</h2>
+          <span class="section-sub">Авто-описание датасета</span>
+        </div>
+        <div class="ai-card" id="ai-card">
+          <div class="ai-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M12 3v3M12 18v3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M3 12h3M18 12h3M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </div>
+          <div class="ai-card-body" style="flex: 1;">
+            <h4 id="ai-card-heading">Сгенерировать описание датасета</h4>
+            <p id="ai-card-sub">Авто-резюме о структуре, классах, проблемах и рекомендациях. Опирается на посчитанные метрики и опциональный LLM (OpenAI-compatible).</p>
+            <div class="ai-card-content" id="ai-card-content" style="display:none; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);"></div>
+            <div class="ai-card-status" id="ai-card-status" style="display:none; margin-top: 10px; font-family: var(--font-mono); font-size: 11px; color: var(--fg-muted);"></div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-end;">
+            <div class="ai-meta" id="ai-card-meta">llm · openai-compatible</div>
+            <button class="btn btn-primary btn-sm" id="btn-ai-card">Сгенерировать</button>
+            <button class="btn btn-sm" id="btn-ai-card-regen" style="display:none;">Пересоздать</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ Shadow model banner ============ -->
+      <div class="shadow-banner" id="shadow-banner">
+        <div class="icon">B+</div>
+        <div>
+          <h4>Углубить анализ — теневая модель</h4>
+          <p>LogReg + 5-fold кросс-валидация на нормализованных признаках. Считает <code class="inline-formula">P_err</code>, margin, energy и SHAP. На 50k строк ≈ 5–15 сек.</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-sm" id="btn-shadow-options">Опции</button>
+          <button class="btn btn-primary btn-sm" id="btn-run-shadow">Запустить</button>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           U1 · Structure
+      ============================================================ -->
+      <section class="section section-anchor" id="u1">
+        <div class="section-head">
+          <span class="section-id">U1</span>
+          <h2 class="section-title" data-hint="sec-u1">Структура датасета</h2>
+          <span class="section-sub">Автоопределение типа задачи и колонок</span>
+        </div>
+
+        <div class="card">
+          <div class="card-body">
+            <table class="tbl">
+              <tbody id="u1-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           U2 · Missingness
+      ============================================================ -->
+      <section class="section section-anchor" id="u2">
+        <div class="section-head">
+          <span class="section-id">U2</span>
+          <h2 class="section-title" data-hint="sec-u2">Карта пропусков</h2>
+          <span class="section-sub">Кандидаты на удаление / стратегии заполнения</span>
+        </div>
+
+        <p class="helper-text" id="u2-helper">Пропуски — частая причина неудачного обучения. Колонки с высоким % пропусков помечаются как кандидаты на удаление, остальные требуют стратегии заполнения.</p>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">% пропусков по колонкам</h3>
+              <span class="card-sub" id="u2-cols-count">—</span>
+            </div>
+            <div class="card-body">
+              <div class="missing-grid" id="u2-bars"></div>
+            </div>
+            <div class="card-foot">
+              <span id="u2-foot">—</span>
+              <div class="right">
+                <button class="btn btn-sm" data-action="fill_missing" data-action-title="Заполнить пропуски">Заполнить пропуски</button>
+                <button class="btn btn-sm" data-action="drop_column" data-action-title="Удалить колонки (soft)">Удалить колонки</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">Подозрительные колонки</h3>
+              <span class="card-sub">id-подобные · константы · много пропусков</span>
+            </div>
+            <div class="card-body">
+              <div id="u2-suspicious"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="alert" id="u2-alert" style="display:none;"></div>
+      </section>
+
+      <!-- ============================================================
+           U3 · Feature profiles
+      ============================================================ -->
+      <section class="section section-anchor" id="u3">
+        <div class="section-head">
+          <span class="section-id">U3</span>
+          <h2 class="section-title" data-hint="sec-u3">Профили признаков</h2>
+          <span class="section-sub">Распределения, кардинальность, выбросы</span>
+        </div>
+
+        <div class="card">
+          <div class="card-body flush">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>Колонка</th>
+                  <th>Тип</th>
+                  <th>Пропуски</th>
+                  <th>Уникальных</th>
+                  <th>Распределение</th>
+                  <th class="num">Среднее / Мода</th>
+                  <th class="num">Выбросы (z&gt;3)</th>
+                  <th>Заметка</th>
+                </tr>
+              </thead>
+              <tbody id="u3-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           U4 · Duplicates
+      ============================================================ -->
+      <section class="section section-anchor" id="u4">
+        <div class="section-head">
+          <span class="section-id">U4</span>
+          <h2 class="section-title" data-hint="sec-u4">Дубликаты и почти-дубликаты</h2>
+          <span class="section-sub">kNN · euclidean · ε₁ = 0.001, ε₂ = 0.050</span>
+        </div>
+
+        <p class="helper-text">Дубликаты вычисляются по нормализованным фичам. Точные дубликаты (расстояние &lt; ε₁) могут удаляться массово; почти-дубликаты требуют ручной проверки.</p>
+
+        <div class="dup-grid" id="u4-stats"></div>
+
+        <div class="card" style="margin-top: 16px;">
+          <div class="card-head">
+            <h3 class="card-title">Топ-10 близких пар</h3>
+            <span class="card-sub">по расстоянию</span>
+          </div>
+          <div class="card-body flush">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th class="num">#</th>
+                  <th>Строка A</th>
+                  <th>Строка B</th>
+                  <th class="num">Расстояние</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="u4-pairs"></tbody>
+            </table>
+          </div>
+          <div class="card-foot">
+            <span id="u4-foot">—</span>
+            <div class="right">
+              <button class="btn btn-sm" id="btn-u4-settings">Настройки</button>
+              <button class="btn btn-primary btn-sm" data-action="remove_duplicates" data-action-title="Удалить точные дубликаты">Удалить точные дубликаты</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 16px;">
+          <div class="card-head">
+            <h3 class="card-title">Полные совпадения по значениям</h3>
+            <span class="card-sub" id="u4-full-sub">совпадают все колонки, кроме label / ignored</span>
+          </div>
+          <div class="card-body">
+            <div style="display: flex; align-items: baseline; gap: 14px; margin-bottom: 10px;">
+              <span class="stat-value tabular" id="u4-full-num" style="font-size: 28px;">—</span>
+              <span class="label-mono">строк дублируется</span>
+              <label style="margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 11px; cursor: pointer;">
+                <input type="checkbox" id="u4-full-include-ids">
+                <span>учитывать ID-колонки</span>
+              </label>
+            </div>
+            <p class="helper-text" id="u4-full-foot" style="margin: 0 0 10px;">—</p>
+            <div class="card-body flush" style="padding: 0; border-top: 1px solid var(--border); margin: 0 -16px -16px;">
+              <table class="tbl">
+                <thead>
+                  <tr>
+                    <th class="num">#</th>
+                    <th class="num">Размер группы</th>
+                    <th>Индексы строк (первые 10)</th>
+                  </tr>
+                </thead>
+                <tbody id="u4-full-groups"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card-foot">
+            <span id="u4-full-foot-summary">—</span>
+            <div class="right">
+              <button class="btn btn-primary btn-sm" id="u4-full-drop" data-action="remove_full_duplicates" data-action-title="Удалить полные совпадения">Удалить полные совпадения</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           U5 · Quality
+      ============================================================ -->
+      <section class="section section-anchor" id="u5">
+        <div class="section-head">
+          <span class="section-id">U5</span>
+          <h2 class="section-title" data-hint="sec-u5">Качество объектов</h2>
+          <span class="section-sub">пропуски + выбросы + редкие категории + дубликаты</span>
+        </div>
+
+        <p class="helper-text">
+          <span class="inline-formula" data-hint="u5-formula">Q = 1 − 0.4·missing − 0.3·outliers − 0.2·invalid − 0.1·dup</span>
+          · средневзвешенная по объектам с настраиваемыми весами.
+        </p>
+
+        <div class="card">
+          <div class="card-body">
+            <div class="quality-grid">
+              <div class="q-histo-wrap">
+                <div style="display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px;">
+                  <span class="stat-value tabular" id="u5-mean" style="font-size: 28px;">—</span>
+                  <span class="label-mono" data-hint="u5-mean">среднее качество</span>
+                  <span id="u5-meta" style="margin-left: auto; color: var(--fg-muted); font-family: var(--font-mono); font-size: 10px;">—</span>
+                </div>
+                <div class="q-bars" id="u5-bars"></div>
+                <div class="q-axis"><span>0.0</span><span>0.25</span><span>0.50</span><span>0.75</span><span>1.0</span></div>
+                <div style="display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-family: var(--font-mono); font-size: 10px; color: var(--fg-muted);" id="u5-legend"></div>
+              </div>
+
+              <div>
+                <h4 style="margin: 0 0 12px 0; font-size: var(--fs-md); font-weight: 500;">Что снижает качество</h4>
+                <div class="q-breakdown" id="u5-breakdown"></div>
+
+                <div style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); display: flex; gap: 6px;">
+                  <button class="btn btn-sm" data-coming-soon="Настройка весов компонентов Quality: missing / outliers / invalid / duplicate.">Веса</button>
+                  <button class="btn btn-sm" data-coming-soon="Открыть таблицу объектов с Quality &lt; 0.3 в карточке объекта (очередь объектов).">Открыть Q&lt;0.3</button>
+                  <button class="btn btn-sm" id="u5-exclude" style="margin-left: auto;" data-action="filter_quality" data-action-title="Исключить строки с низким качеством">Исключить низкие</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           U6 · Correlations
+      ============================================================ -->
+      <section class="section section-anchor" id="u6">
+        <div class="section-head">
+          <span class="section-id">U6</span>
+          <h2 class="section-title" data-hint="sec-u6">Матрица корреляций</h2>
+          <span class="section-sub">Pearson · числ × числ</span>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">Pearson · числовые признаки</h3>
+            <span class="card-sub" id="u6-meta">—</span>
+            <div class="card-head-actions">
+              <button class="btn btn-sm" id="u6-tab-pearson">Pearson</button>
+              <button class="btn btn-sm" id="u6-tab-spearman" style="color: var(--fg-muted);">Spearman</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="corr-wrap" id="corr-matrix"></div>
+            <div class="corr-legend">
+              <span>−1.0</span>
+              <div class="legend-gradient"></div>
+              <span>+1.0</span>
+              <span style="margin-left: auto;">|r| &gt; 0.9 — мультиколлинеарность · |r| &gt; 0.95 — возможная утечка</span>
+            </div>
+          </div>
+          <div class="card-foot" id="u6-multicol-foot" style="display: none;">
+            <span class="helper-text" id="u6-multicol-count">—</span>
+            <button class="btn btn-sm btn-primary" data-action="drop_correlated" data-action-title="Удалить избыточные коррелированные">Удалить коррелированные</button>
+          </div>
+        </div>
+
+        <div class="alert" id="u6-alert" style="display:none;"></div>
+      </section>
+
+      <!-- ============================================================
+           U7 · Categorical diagnostics & encoding advice
+      ============================================================ -->
+      <section class="section section-anchor" id="u7">
+        <div class="section-head">
+          <span class="section-id">U7</span>
+          <h2 class="section-title" data-hint="sec-u7">Категориальные признаки</h2>
+          <span class="section-sub">кардинальность · доля редких · рекомендуемое кодирование</span>
+        </div>
+
+        <p class="helper-text">У каждой категориалки своя стратегия кодирования. Низкая кардинальность → one-hot, средняя со связью с меткой → target encoding, высокая → embeddings. Клик по бейджу — развёрнутый совет.</p>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">Рекомендации по кодированию</h3>
+            <span class="card-sub" id="u7-summary">—</span>
+          </div>
+          <div class="card-body flush">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>Колонка</th>
+                  <th class="num">Кардинальность</th>
+                  <th class="num">Доля редких</th>
+                  <th class="num">Cramér's V</th>
+                  <th>Рекомендация</th>
+                  <th>Обоснование</th>
+                </tr>
+              </thead>
+              <tbody id="u7-tbody"></tbody>
+            </table>
+          </div>
+          <div class="card-foot">
+            <span id="u7-foot">—</span>
+            <div class="right">
+              <button class="btn btn-primary btn-sm" data-action="apply_encoding" data-action-title="Применить кодировки">Применить все</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="enc-legend" id="u7-legend">
+          <span class="legend-label">Стратегии:</span>
+          <span class="enc-badge enc-label" data-hint="enc-label">label</span>
+          <span class="enc-badge enc-ohe" data-hint="enc-ohe">ohe</span>
+          <span class="enc-badge enc-target" data-hint="enc-target">target</span>
+          <span class="enc-badge enc-embedding" data-hint="enc-embedding">embedding</span>
+          <span class="enc-badge enc-drop" data-hint="enc-drop_or_id">drop/id</span>
+          <span class="enc-badge enc-label" data-hint="enc-label_ordered">label · упорядоченный</span>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           U8 · Outliers (IQR)
+      ============================================================ -->
+      <section class="section section-anchor" id="u8">
+        <div class="section-head">
+          <span class="section-id">U8</span>
+          <h2 class="section-title" data-hint="sec-u8">Выбросы по IQR</h2>
+          <span class="section-sub">k = 1.5 · границы Q1 − k·IQR … Q3 + k·IQR</span>
+        </div>
+
+        <p class="helper-text">
+          <span class="inline-formula" data-hint="u8-formula">lower = Q1 − k·IQR · upper = Q3 + k·IQR · k = 1.5</span>
+          · значение за пределами — выброс. Подрезать (винзоризация) безопаснее, чем удалять строки целиком — теряется меньше данных, а distance-метрики становятся устойчивее.
+        </p>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">Числовые признаки</h3>
+            <span class="card-sub" id="u8-summary">—</span>
+          </div>
+          <div class="card-body flush">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>Колонка</th>
+                  <th class="num">IQR</th>
+                  <th class="num">Нижняя</th>
+                  <th class="num">Верхняя</th>
+                  <th class="num" data-hint="u8-low">Низ</th>
+                  <th class="num" data-hint="u8-high">Верх</th>
+                  <th class="num">Всего</th>
+                  <th class="num">%</th>
+                  <th class="num" data-hint="u8-z3">z &gt; 3</th>
+                </tr>
+              </thead>
+              <tbody id="u8-tbody"></tbody>
+            </table>
+          </div>
+          <div class="card-foot">
+            <span id="u8-foot">—</span>
+            <div class="right">
+              <button class="btn btn-primary btn-sm" data-action="drop_outliers" data-action-title="Удалить строки с выбросами">Удалить строки с выбросами</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           B+ · Shadow model results (P_err, margin, SHAP)
+      ============================================================ -->
+      <section class="section section-anchor" id="b-shadow" style="display: none;">
+        <div class="section-head">
+          <span class="section-id">B+</span>
+          <h2 class="section-title" data-hint="sec-shadow">Теневая модель · P_err и важность признаков</h2>
+          <span class="section-sub">out-of-fold CV · LogReg / RF / CatBoost</span>
+        </div>
+
+        <p class="helper-text">Out-of-fold вероятности от теневой модели. <code class="inline-formula">P_err = 1 − p_true</code> — оценка вероятности ошибки разметки. Объекты с <code class="inline-formula">P_err &gt; 0.85</code> — высокий приоритет проверки. Модель и число фолдов выбираются в «Опции».</p>
+
+        <div class="anom-grid">
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">Распределение P_err</h3>
+              <span class="card-sub" id="shadow-cv-sub">—</span>
+            </div>
+            <div class="card-body anom-histo">
+              <div class="q-bars" id="shadow-bars" style="height: 90px;"></div>
+              <div class="q-axis"><span>0.0</span><span>0.25</span><span>0.50</span><span>0.75</span><span>0.85</span><span>1.0</span></div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);">
+                <div>
+                  <div class="label-mono" data-hint="shadow-perr">среднее P_err</div>
+                  <div class="stat-value tabular" id="shadow-perr-mean" style="font-size: 20px;">—</div>
+                </div>
+                <div>
+                  <div class="label-mono" data-hint="shadow-margin">среднее margin</div>
+                  <div class="stat-value tabular" id="shadow-margin-mean" style="font-size: 20px;">—</div>
+                </div>
+                <div>
+                  <div class="label-mono" data-hint="shadow-energy">средняя энтропия</div>
+                  <div class="stat-value tabular" id="shadow-energy-mean" style="font-size: 20px;">—</div>
+                </div>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px;">
+                <div>
+                  <div class="label-mono" data-hint="shadow-cv">CV accuracy / macro F1</div>
+                  <div class="stat-value tabular" id="shadow-cv-stat" style="font-size: 18px;">—</div>
+                </div>
+                <div>
+                  <div class="label-mono">P_err &gt; 0.85</div>
+                  <div class="stat-value tabular" id="shadow-above-085" style="font-size: 18px;">—</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">Важность признаков (SHAP)</h3>
+              <span class="card-sub" data-hint="shadow-shap" id="shadow-shap-sub">глобально · топ 10</span>
+            </div>
+            <div class="card-body">
+              <div class="mi-rows" id="shadow-shap"></div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ============================================================
+           A1.5 · Imbalance
+      ============================================================ -->
+      <section class="section section-anchor" id="a15">
+        <div class="section-head">
+          <span class="section-id">A1.5</span>
+          <h2 class="section-title" data-hint="sec-a15">Дисбаланс и дефицит классов</h2>
+          <span class="section-sub">Распределение · Дефицит классов · IR</span>
+        </div>
+
+        <div class="balance-row">
+          <div class="balance-chart">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+              <h4 style="margin: 0; font-size: var(--fs-md); font-weight: 500;">Распределение классов</h4>
+              <span class="label-mono" id="a15-target-line">цель = равномерное</span>
+            </div>
+
+            <div class="class-rows" id="a15-classes"></div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border);">
+              <div>
+                <div class="label-mono" data-hint="a15-ir">ratio дисбаланса</div>
+                <div class="stat-value tabular" id="a15-ir" style="font-size: 20px;">—</div>
+                <div class="stat-delta">max / min</div>
+              </div>
+              <div>
+                <div class="label-mono" data-hint="a15-deficit">макс. дефицит</div>
+                <div class="stat-value tabular" id="a15-deficit" style="font-size: 20px;">—</div>
+                <div class="stat-delta">относительно цели</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="balance-chart">
+            <h4 style="margin: 0 0 12px 0; font-size: var(--fs-md); font-weight: 500;">Дефицит по классам</h4>
+
+            <table class="tbl" style="font-size: var(--fs-sm);">
+              <thead>
+                <tr>
+                  <th>Класс</th>
+                  <th class="num">N</th>
+                  <th class="num">p_emp</th>
+                  <th class="num">дефицит</th>
+                  <th>Бар</th>
+                </tr>
+              </thead>
+              <tbody id="a15-deficit-rows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="alert" id="a15-alert" style="display:none;">
+          <span class="dot dot-amber"></span>
+          <div id="a15-alert-text"></div>
+          <div class="actions">
+            <button class="btn btn-sm" data-coming-soon="Настройка целевого распределения: задать произвольное распределение классов и пересчитать дефицит.">Изменить цель</button>
+            <button class="btn btn-sm" data-action="balance_classes" data-action-title="Балансировка классов">Балансировать</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           A1.6 · Mutual Information
+      ============================================================ -->
+      <section class="section section-anchor" id="a16">
+        <div class="section-head">
+          <span class="section-id">A1.6</span>
+          <h2 class="section-title" data-hint="sec-a16">Mutual Information с меткой</h2>
+          <span class="section-sub">mutual_info_classif · normalized by H(y)</span>
+        </div>
+
+        <div class="card">
+          <div class="card-body">
+            <div class="mi-rows" id="a16-rows"></div>
+
+            <div style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); display: flex; gap: 14px; font-family: var(--font-mono); font-size: 10px; color: var(--fg-muted); align-items: center;">
+              <span><span class="dot" style="background: var(--fg); margin-right: 4px;"></span>информативные · MI ≥ 0.02</span>
+              <span><span class="dot dot-gray" style="margin-right: 4px;"></span>шум · MI &lt; 0.02</span>
+              <span style="margin-left: auto;" id="a16-leakage">—</span>
+            </div>
+          </div>
+          <div class="card-foot">
+            <span id="a16-foot">—</span>
+            <div class="right">
+              <button class="btn btn-sm" id="a16-drop-threshold" data-action="drop_mi_below_threshold" data-action-title="Удалить признаки ниже порога MI">Удалить ниже порога</button>
+              <button class="btn btn-sm" id="a16-drop" data-action="drop_column" data-action-title="Удалить неинформативные (по MI)">Удалить неинформативные</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           A1.7 · Anomalies
+      ============================================================ -->
+      <section class="section section-anchor" id="a17">
+        <div class="section-head">
+          <span class="section-id">A1.7</span>
+          <h2 class="section-title" data-hint="sec-a17">Аномалии</h2>
+          <span class="section-sub">IsolationForest</span>
+        </div>
+
+        <p class="helper-text">Аномалия — это либо мусор, либо ценная редкость. Без проверки не отличить. Объекты с <code class="inline-formula">score &gt; 1</code> лежат выше 99-го перцентиля по аномальности — приоритетные кандидаты на ручную инспекцию.</p>
+
+        <div class="anom-grid">
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">Распределение IF-score (clipped)</h3>
+              <span class="card-sub">IsolationForest · нормировано на p99</span>
+            </div>
+            <div class="card-body anom-histo">
+              <div class="q-bars" id="a17-bars" style="height: 90px;"></div>
+              <div class="q-axis">
+                <span>0.0</span><span>0.25</span><span>0.50</span><span>0.75</span><span>0.90</span><span>1.0</span>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);">
+                <div>
+                  <div class="label-mono" data-hint="a17-90">score &gt; 1</div>
+                  <div class="stat-value tabular" id="a17-stat-90" style="font-size: 20px;">—</div>
+                </div>
+                <div>
+                  <div class="label-mono" data-hint="a17-mahal">средний IF-score</div>
+                  <div class="stat-value tabular" id="a17-stat-mahal" style="font-size: 20px;">—</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">Топ-аномалии</h3>
+              <span class="card-sub">по убыванию IF-score</span>
+            </div>
+            <div class="card-body flush">
+              <table class="tbl">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th class="num">Score</th>
+                    <th>Метка</th>
+                  </tr>
+                </thead>
+                <tbody id="a17-top"></tbody>
+              </table>
+            </div>
+            <div class="card-foot">
+              <span id="a17-foot">—</span>
+              <div class="right">
+                <button class="btn btn-sm" data-coming-soon="Пометка «ценная редкость»: подтверждение разметчиком, что объект корректен и его не нужно исключать.">Пометить как ценное</button>
+                <button class="btn btn-sm" data-coming-soon="Открыть очередь объектов: карточки с разбивкой по метрикам, шорткатами 1/2/3 для разметки.">Открыть очередь</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           A1.9 · Readiness summary
+      ============================================================ -->
+      <section class="section section-anchor" id="a19">
+        <div class="section-head">
+          <span class="section-id">A1.9</span>
+          <h2 class="section-title" data-hint="sec-a19">Сводный балл готовности</h2>
+          <span class="section-sub">взвешенный композит · 0–100</span>
+        </div>
+
+        <div class="card">
+          <div class="card-body">
+            <div style="display: grid; grid-template-columns: 1fr 1.4fr; gap: 24px; align-items: center;">
+              <div>
+                <div class="label-mono" style="margin-bottom: 6px;" data-hint="readiness">балл готовности</div>
+                <div style="display: flex; align-items: baseline; gap: 6px;">
+                  <span style="font-size: 56px; font-weight: 600; letter-spacing: -0.04em; line-height: 1;" class="tabular" id="a19-num">—</span>
+                  <span style="font-family: var(--font-mono); color: var(--fg-muted); font-size: 16px;">/ 100</span>
+                </div>
+                <div style="margin-top: 8px;">
+                  <span class="badge" id="a19-badge">—</span>
+                  <span style="font-family: var(--font-mono); font-size: 11px; color: var(--fg-muted); margin-left: 8px;">цель ≥ 80</span>
+                </div>
+                <p style="margin: 14px 0 0; font-size: var(--fs-sm); color: var(--fg-secondary); max-width: 280px;" id="a19-note">—</p>
+                <div id="a19-trainability" style="display: none; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); flex-direction: column; gap: 2px; max-width: 280px;"></div>
+              </div>
+
+              <div>
+                <table class="tbl">
+                  <thead>
+                    <tr>
+                      <th>Компонент</th>
+                      <th>Вес</th>
+                      <th>Скор</th>
+                      <th>Вклад</th>
+                    </tr>
+                  </thead>
+                  <tbody id="a19-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="card-foot">
+            <span>После теневой модели и дорожной карты — прогноз готовности <strong id="a19-forecast">— → —</strong></span>
+            <div class="right">
+              <button class="btn btn-sm" data-coming-soon="Настройка весов компонентов готовности под конкретный проект.">Настроить веса</button>
+              <button class="btn btn-primary btn-sm" id="btn-roadmap">Открыть дорожную карту</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div style="text-align: center; padding: 24px 0; font-family: var(--font-mono); font-size: 10px; color: var(--fg-muted); letter-spacing: 0.04em;">
+        ── конец EDA · v1 ──
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ============ RIGHT RAIL · Pandas-агент (работающий) ============ -->
+  <aside class="rail">
+    <div class="rail-head">
+      <h3>Pandas-агент</h3>
+      <span class="badge" id="rail-badge">AI</span>
+      <button class="rail-close" id="rail-close" title="Скрыть панель">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <p style="font-size: 11px; color: var(--fg-muted); font-family: var(--font-mono); margin: 0 0 12px;">
+      Спрашивай данные естественным языком — превращается в pandas-запрос. <strong style="color: var(--fg-secondary); font-weight: 500;">Read-операции исполняются сразу, write — с подтверждением.</strong>
+    </p>
+
+    <div id="rail-messages">
+      <div class="rail-msg">
+        <div class="author">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M5 5l2 2M17 17l2 2M2 12h3M19 12h3M5 19l2-2M17 7l2-2"/></svg>
+          DataForge
+        </div>
+        <p>Привет. Могу посчитать что-то по df (value_counts, корреляции, выборки), объяснить метрики или предложить изменение датасета (требует подтверждения).</p>
+      </div>
+    </div>
+
+    <div class="rail-input">
+      <textarea id="rail-input" placeholder="Спросите про данные..." rows="2"></textarea>
+      <div class="rail-input-foot">
+        <span id="rail-status">⌘+Enter — отправить</span>
+        <span style="margin-left: auto;">
+          <span class="kbd">↵</span>
+        </span>
+        <button class="btn btn-sm btn-primary" id="rail-send" type="button">Запустить</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Floating reopen button shown when rail is collapsed -->
+  <button class="rail-fab" id="rail-fab" title="Показать AI-панель">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    Спросить AI
+    <span class="kbd-inverse">⌘/</span>
+  </button>
+
+</div>
+
+<!-- Global toast host -->
+<div class="toast-host" id="toast-host"></div>
+
+<script type="module" src="/static/js/main.js"></script>
+</body>
+</html>

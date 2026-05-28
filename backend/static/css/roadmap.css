@@ -1,0 +1,131 @@
+/* Roadmap modal — переиспользует .modal-* из styles.css, добавляет специфичную раскладку. */
+
+.roadmap-modal {
+  width: 720px;
+  max-width: calc(100vw - 32px);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.roadmap-modal .modal-body {
+  overflow-y: auto;
+}
+
+.roadmap-summary {
+  font-size: 13px;
+  color: var(--fg-secondary);
+  line-height: 1.5;
+  padding: 8px 12px;
+  background: var(--bg-subtle, #f6f6f5);
+  border-radius: 4px;
+  margin-bottom: 14px;
+}
+
+.roadmap-block {
+  margin-bottom: 18px;
+}
+.roadmap-block:last-child { margin-bottom: 0; }
+
+.roadmap-block-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.roadmap-block-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+.roadmap-block-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--fg-muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.roadmap-step {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  background: var(--bg);
+}
+.roadmap-step:last-child { margin-bottom: 0; }
+
+.roadmap-step-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.roadmap-step-title {
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.roadmap-step-gain {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg);
+  background: var(--bg-subtle, #f6f6f5);
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.roadmap-step-rationale {
+  font-size: 12px;
+  color: var(--fg-secondary);
+  margin: 4px 0 8px;
+  line-height: 1.4;
+}
+
+.roadmap-step-code {
+  background: #0f0f0e;
+  color: #e7e7e3;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 8px 10px;
+  border-radius: 3px;
+  white-space: pre;
+  overflow-x: auto;
+  margin: 6px 0;
+}
+
+.roadmap-step-params {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--fg-muted);
+  margin-bottom: 8px;
+  word-break: break-all;
+}
+
+.roadmap-step-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.roadmap-empty {
+  font-size: 12px;
+  color: var(--fg-muted);
+  font-style: italic;
+  padding: 8px 0;
+}
+
+.roadmap-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 0;
+  justify-content: center;
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}

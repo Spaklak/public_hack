@@ -1,0 +1,19 @@
+services:
+  dataforge:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: dataforge-ai:0.1.0
+    container_name: dataforge
+    ports:
+      - "8000:8000"
+    volumes:
+      - dataforge_storage:/var/lib/dataforge
+    env_file:
+      - .env
+    environment:
+      - DATAFORGE_STORAGE_DIR=/var/lib/dataforge
+    restart: unless-stopped
+
+volumes:
+  dataforge_storage:
